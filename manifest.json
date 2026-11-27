@@ -1,0 +1,9 @@
+{
+  "name": "Control de Asistencia - Centenario",
+  "short_name": "Asistencia",
+  "start_url": "/control-asistencia-centenario/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0056b3"
+}
