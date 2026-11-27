@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrador - Centenario</title>
+    <!-- Librería de Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Librería para exportar a Excel real (.xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --color-azul: #0056b3;
+            --color-rojo: #e60012;
+            --color-negro: #1a1a1a;
+            --color-fondo: #f4f6f8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--color-fondo);
+            margin: 0;
+            padding: 30px;
+            color: var(--color-negro);
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            border-top: 6px solid var(--color-azul);
+        }
+
+        #login-box {
+            max-width: 380px;
+            margin: 50px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            border-top: 5px solid var(--color-rojo);
+        }
+
+        input[type="password"], input[type="date"] {
+            padding: 10px 14px;
+            font-size: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 5px;
+        }
+
+        button {
+            background: var(--color-azul);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover { background: #003d82; }
+
+        .btn-excel {
+            background: #28a745;
+            margin-left: 10px;
+        }
+        .btn-excel:hover { background: #218838; }
+
+        .btn-limpieza {
+            background: #dc3545;
+            font-size: 13px;
+            padding: 8px 14px;
+        }
+        .btn-limpieza:hover { background: #bd2130; }
+
+        .filtros-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            align-items: end;
+        }
+
+        .campo-filtro {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+
+        .campo-filtro label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: #444;
+            font-weight: 700;
+        }
+
+        .tag-retardo {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .tag-ok {
+            background: #d4edda;
+            color: #155724;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .link-foto {
+            color: var(--color-azul);
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .link-foto:hover { text-decoration: underline; }
+
+        #mensaje-login {
+            color: var(--color-rojo);
+            font-size: 13px;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BLOQUE 1: LOGIN ADMINISTRADOR -->
+    <div id="login-box">
+        <h2 style="margin-top:0;">Centenario Admin</h2>
+        <p style="color:#666; font-size:14px;">Ingresa la contraseña maestra</p>
+        <input type="password" id="claveAdmin" placeholder="Contraseña de acceso"><br><br>
+        <button onclick="validarAcceso()" style="width:100%;">Ingresar al Panel</button>
+        <div id="mensaje-login"></div>
+    </div>
+
+    <!-- BLOQUE 2: PANEL DE CONTROL DE REPORTES -->
+    <div class="container" id="panel-admin" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <h2 style="margin:0;">Reportes de Asistencia</h2>
+                <span style="color:var(--color-azul); font-weight:bold; font-size:13px;">CENTENARIO FABRICANTES DE MUEBLES</span>
+            </div>
+            <button class="btn-limpieza" onclick="limpiarFotosAntiguas()">🧹 Purgar Fotos (+30 días)</button>
+        </div>
+        
+        <p style="color:#666; font-size:14px; margin-top:15px;">Filtra los registros por fecha para consultar o descargar el archivo de Excel semanal.</p>
+
+        <!-- Filtros de Fecha -->
+        <div class="filtros-grid">
+            <div class="campo-filtro">
+                <label for="fechaInicio">Fecha Inicio:</label>
+                <input type="date" id="fechaInicio">
+            </div>
+            <div class="campo-filtro">
+                <label for="fechaFin">Fecha Fin:</label>
+                <input type="date" id="fechaFin">
+            </div>
+            <div class="campo-filtro">
+                <label for="horaTolerancia">Hora Límite Entrada (Tolerancia):</label>
+                <input type="text" id="horaTolerancia" value="08:15" style="padding:10px; border-radius:8px; border:2px solid #ddd; width:100%;">
+            </div>
+            <div style="display:flex;">
+                <button onclick="cargarReporte()">Consultar</button>
+                <button class="btn-excel" onclick="descargarExcel()">Descargar Excel</button>
+            </div>
+        </div>
+
+        <!-- Tabla de Registros -->
+        <table id="tablaReportes">
+            <thead>
+                <tr>
+                    <th>Empleado</th>
+                    <th>Puesto</th>
+                    <th>Fecha</th>
+                    <th>Hora Entrada</th>
+                    <th>Hora Salida</th>
+                    <th>Estatus</th>
+                    <th>Evidencia Foto</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpoTabla">
+                <tr>
+                    <td colspan="7" style="text-align:center; color:#888;">Selecciona un rango de fechas y presiona "Consultar".</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const CONTRASEÑA_ADMIN = "admin123"; 
+        const SUPABASE_URL = 'https://xpzerhbgctrogsetyeni.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_c4sTrgw2_5xFB3La6AvPEg_E3orFjQu';
+
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let datosReporteGlobal = [];
+
+        const hoy = new Date().toISOString().split('T')[0];
+        document.getElementById('fechaInicio').value = hoy;
+        document.getElementById('fechaFin').value = hoy;
+
+        function validarAcceso() {
+            const claveInput = document.getElementById('claveAdmin').value;
+            if (claveInput === CONTRASEÑA_ADMIN) {
+                document.getElementById('login-box').style.display = 'none';
+                document.getElementById('panel-admin').style.display = 'block';
+                cargarReporte();
+            } else {
+                document.getElementById('mensaje-login').innerText = "❌ Contraseña incorrecta";
+            }
+        }
+
+        async function cargarReporte() {
+            const fechaIni = document.getElementById('fechaInicio').value;
+            const fechaFin = document.getElementById('fechaFin').value;
+            const horaLimite = document.getElementById('horaTolerancia').value.trim();
+            const cuerpoTabla = document.getElementById('cuerpoTabla');
+
+            cuerpoTabla.innerHTML = '<tr><td colspan="7" style="text-align:center;">Cargando registros de Supabase...</td></tr>';
+
+            try {
+                const { data: empleadosData, error: errEmp } = await supabaseClient
+                    .from('empleados')
+                    .select('id, nombre, puesto');
+
+                if (errEmp) throw errEmp;
+
+                const mapaEmpleados = {};
+                empleadosData.forEach(emp => {
+                    mapaEmpleados[emp.id] = { nombre: emp.nombre, puesto: emp.puesto || 'General' };
+                });
+
+                const { data: checajes, error: errChecajes } = await supabaseClient
+                    .from('checajes')
+                    .select('empleado_id, fecha_hora, tipo, foto_url')
+                    .gte('fecha_hora', `${fechaIni}T00:00:00`)
+                    .lte('fecha_hora', `${fechaFin}T23:59:59`)
+                    .order('fecha_hora', { ascending: true });
+
+                if (errChecajes) throw errChecajes;
+
+                const resumen = {};
+
+                checajes.forEach(reg => {
+                    // Extraer fecha y hora de forma limpia del texto YYYY-MM-DDTHH:mm:ss
+                    const fechaHoraTexto = reg.fecha_hora.trim();
+                    const partes = fechaHoraTexto.split('T');
+                    const [anio, mes, dia] = partes[0].split('-');
+                    const fechaStr = `${dia}/${mes}/${anio}`;
+                    
+                    const soloHora = partes[1] ? partes[1].substring(0, 8) : "00:00:00";
+                    const [h, m, s] = soloHora.split(':');
+                    
+                    let horasNum = parseInt(h, 10) || 0;
+                    const ampm = horasNum >= 12 ? 'p.m.' : 'a.m.';
+                    horasNum = horasNum % 12 || 12;
+                    const horaStr = `${String(horasNum).padStart(2, '0')}:${m}:${s} ${ampm}`;
+
+                    const infoEmp = mapaEmpleados[reg.empleado_id] || { nombre: 'Desconocido', puesto: 'General' };
+                    const claveAgrupacion = `${reg.empleado_id}_${fechaStr}`;
+
+                    if (!resumen[claveAgrupacion]) {
+                        resumen[claveAgrupacion] = {
+                            nombre: infoEmp.nombre,
+                            puesto: infoEmp.puesto,
+                            fecha: fechaStr,
+                            entrada: '--:--',
+                            salida: '--:--',
+                            estadoEntrada: 'A tiempo',
+                            foto: ''
+                        };
+                    }
+
+                    if (reg.tipo === 'ENTRADA' && resumen[claveAgrupacion].entrada === '--:--') {
+                        resumen[claveAgrupacion].entrada = horaStr;
+                        resumen[claveAgrupacion].foto = reg.foto_url || '';
+
+                        const [limH, limM] = horaLimite.split(':').map(Number);
+                        const hInt = parseInt(h, 10);
+                        const mInt = parseInt(m, 10);
+                        if (hInt > limH || (hInt === limH && mInt > limM)) {
+                            resumen[claveAgrupacion].estadoEntrada = 'Retardo';
+                        }
+                    } else if (reg.tipo === 'SALIDA') {
+                        resumen[claveAgrupacion].salida = horaStr;
+                    }
+                });
+
+                datosReporteGlobal = Object.values(resumen);
+
+                if (datosReporteGlobal.length === 0) {
+                    cuerpoTabla.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#888;">No se encontraron registros en el rango seleccionado.</td></tr>';
+                    return;
+                }
+
+                cuerpoTabla.innerHTML = '';
+                datosReporteGlobal.forEach(row => {
+                    const tr = document.createElement('tr');
+                    const tagEstado = row.estadoEntrada === 'Retardo' 
+                        ? `<span class="tag-retardo">Retardo</span>` 
+                        : `<span class="tag-ok">A tiempo</span>`;
+
+                    const linkFotoHtml = row.foto 
+                        ? `<a href="${row.foto}" target="_blank" class="link-foto">Ver Foto 📷</a>` 
+                        : `<span style="color:#aaa;">Sin foto</span>`;
+
+                    tr.innerHTML = `
+                        <td><strong>${row.nombre}</strong></td>
+                        <td>${row.puesto}</td>
+                        <td>${row.fecha}</td>
+                        <td>${row.entrada}</td>
+                        <td>${row.salida}</td>
+                        <td>${row.entrada !== '--:--' ? tagEstado : '--'}</td>
+                        <td>${linkFotoHtml}</td>
+                    `;
+                    cuerpoTabla.appendChild(tr);
+                });
+
+            } catch (err) {
+                console.error(err);
+                cuerpoTabla.innerHTML = '<tr><td colspan="7" style="text-align:center; color:red;">Error al obtener los datos de la base de datos.</td></tr>';
+            }
+        }
+
+        function descargarExcel() {
+            if (datosReporteGlobal.length === 0) {
+                alert("Primero debes realizar una consulta con registros para exportar.");
+                return;
+            }
+
+            const datosExcel = datosReporteGlobal.map(item => ({
+                "Empleado": item.nombre,
+                "Puesto": item.puesto,
+                "Fecha": item.fecha,
+                "Hora Entrada": item.entrada,
+                "Hora Salida": item.salida,
+                "Estatus": item.estadoEntrada,
+                "Evidencia Foto": item.foto ? item.foto : "Sin foto"
+            }));
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(datosExcel);
+
+            ws['!cols'] = [
+                { wch: 25 },
+                { wch: 20 },
+                { wch: 12 },
+                { wch: 14 },
+                { wch: 14 },
+                { wch: 12 },
+                { wch: 45 }
+            ];
+
+            XLSX.utils.book_append_sheet(wb, ws, "Reporte Asistencia");
+
+            const fechaIni = document.getElementById('fechaInicio').value;
+            const fechaFin = document.getElementById('fechaFin').value;
+            XLSX.writeFile(wb, `Reporte_Asistencia_${fechaIni}_al_${fechaFin}.xlsx`);
+        }
+
+        async function limpiarFotosAntiguas() {
+            const confirmacion = confirm("¿Deseas eliminar las fotos tomadas hace más de 30 días para liberar espacio?\n\n*Nota: Los registros de texto y asistencias en Excel NO se borrarán.");
+            if (!confirmacion) return;
+
+            try {
+                const { data: archivos, error: errList } = await supabaseClient
+                    .storage
+                    .from('fotos-asistencia')
+                    .list();
+
+                if (errList) throw errList;
+
+                if (!archivos || archivos.length === 0) {
+                    alert("No hay fotos almacenadas actualmente para borrar.");
+                    return;
+                }
+
+                const hoyObj = new Date();
+                const limiteDias = 30 * 24 * 60 * 60 * 1000;
+
+                const fotosParaBorrar = archivos.filter(archivo => {
+                    const fechaCreacion = new Date(archivo.created_at);
+                    return (hoyObj - fechaCreacion) > limiteDias;
+                }).map(archivo => archivo.name);
+
+                if (fotosParaBorrar.length === 0) {
+                    alert("No se encontraron fotos con más de 30 días de antigüedad. ¡Tu almacenamiento está optimizado!");
+                    return;
+                }
+
+                const { error: errRemove } = await supabaseClient
+                    .storage
+                    .from('fotos-asistencia')
+                    .remove(fotosParaBorrar);
+
+                if (errRemove) throw errRemove;
+
+                alert(`✅ Limpieza completada con éxito. Se eliminaron ${fotosParaBorrar.length} fotos antiguas, liberando espacio en la nube.`);
+
+            } catch (err) {
+                console.error(err);
+                alert("⚠️ Error al intentar realizar la purga de fotos.");
+            }
+        }
+    </script>
+</body>
+</html>
