@@ -45,7 +45,7 @@
             border-top: 5px solid var(--color-rojo);
         }
 
-        input[type="password"], input[type="date"] {
+        input[type="password"], input[type="date"], input[type="text"] {
             padding: 10px 14px;
             font-size: 15px;
             border: 2px solid #ddd;
@@ -54,6 +54,10 @@
             width: 100%;
             box-sizing: border-box;
             margin-top: 5px;
+        }
+
+        input:focus {
+            border-color: var(--color-azul);
         }
 
         button {
@@ -82,6 +86,56 @@
             padding: 8px 14px;
         }
         .btn-limpieza:hover { background: #bd2130; }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+
+        .btn-editar {
+            background: #0056b3;
+        }
+
+        .btn-eliminar {
+            background: #dc3545;
+            margin-left: 6px;
+        }
+        .btn-eliminar:hover { background: #bd2130; }
+
+        .tabs-nav {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: #eef2f6;
+            color: #444;
+            padding: 10px 18px;
+            font-size: 14px;
+        }
+        .tab-btn:hover {
+            background: #dde4ec;
+        }
+        .tab-btn.activa {
+            background: var(--color-azul);
+            color: white;
+        }
+
+        .form-alta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            background: #f8f9fa;
+            padding: 18px;
+            border-radius: 12px;
+            margin: 15px 0 25px 0;
+            align-items: end;
+            border: 1px solid #e5e8eb;
+        }
 
         .filtros-grid {
             display: grid;
@@ -153,6 +207,12 @@
             margin-top: 10px;
             font-weight: 600;
         }
+
+        #mensaje-empleados {
+            margin-top: 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -166,61 +226,114 @@
         <div id="mensaje-login"></div>
     </div>
 
-    <!-- BLOQUE 2: PANEL DE CONTROL DE REPORTES -->
+    <!-- BLOQUE 2: PANEL DE CONTROL -->
     <div class="container" id="panel-admin" style="display:none;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
-                <h2 style="margin:0;">Reportes de Asistencia</h2>
+                <h2 style="margin:0;">Panel de Control y Asistencia</h2>
                 <span style="color:var(--color-azul); font-weight:bold; font-size:13px;">CENTENARIO FABRICANTES DE MUEBLES</span>
             </div>
             <button class="btn-limpieza" onclick="limpiarFotosAntiguas()">🧹 Purgar Fotos (+30 días)</button>
         </div>
-        
-        <p style="color:#666; font-size:14px; margin-top:15px;">Filtra los registros por fecha para consultar o descargar el archivo de Excel semanal.</p>
 
-        <!-- Filtros de Fecha -->
-        <div class="filtros-grid">
-            <div class="campo-filtro">
-                <label for="fechaInicio">Fecha Inicio:</label>
-                <input type="date" id="fechaInicio">
-            </div>
-            <div class="campo-filtro">
-                <label for="fechaFin">Fecha Fin:</label>
-                <input type="date" id="fechaFin">
-            </div>
-            <div class="campo-filtro">
-                <label for="horaTolerancia">Hora Límite Entrada (Tolerancia):</label>
-                <input type="text" id="horaTolerancia" value="08:15" style="padding:10px; border-radius:8px; border:2px solid #ddd; width:100%;">
-            </div>
-            <div style="display:flex;">
-                <button onclick="cargarReporte()">Consultar</button>
-                <button class="btn-excel" onclick="descargarExcel()">Descargar Excel</button>
-            </div>
+        <!-- Navegación entre Secciones -->
+        <div class="tabs-nav">
+            <button id="tab-reportes" class="tab-btn activa" onclick="cambiarSeccion('reportes')">📊 Reportes de Asistencia</button>
+            <button id="tab-empleados" class="tab-btn" onclick="cambiarSeccion('empleados')">👥 Empleados y PINs</button>
         </div>
 
-        <!-- Tabla de Registros -->
-        <table id="tablaReportes">
-            <thead>
-                <tr>
-                    <th>Empleado</th>
-                    <th>Puesto</th>
-                    <th>Fecha</th>
-                    <th>Hora Entrada</th>
-                    <th>Hora Salida</th>
-                    <th>Estatus</th>
-                    <th>Evidencia Foto</th>
-                </tr>
-            </thead>
-            <tbody id="cuerpoTabla">
-                <tr>
-                    <td colspan="7" style="text-align:center; color:#888;">Selecciona un rango de fechas y presiona "Consultar".</td>
-                </tr>
-            </tbody>
-        </table>
+        <!-- SECCIÓN A: REPORTES DE ASISTENCIA -->
+        <div id="seccion-reportes">
+            <p style="color:#666; font-size:14px; margin-top:10px;">Filtra los registros por fecha para consultar o descargar el archivo de Excel semanal.</p>
+
+            <!-- Filtros de Fecha -->
+            <div class="filtros-grid">
+                <div class="campo-filtro">
+                    <label for="fechaInicio">Fecha Inicio:</label>
+                    <input type="date" id="fechaInicio">
+                </div>
+                <div class="campo-filtro">
+                    <label for="fechaFin">Fecha Fin:</label>
+                    <input type="date" id="fechaFin">
+                </div>
+                <div class="campo-filtro">
+                    <label for="horaTolerancia">Hora Límite Entrada (Tolerancia):</label>
+                    <input type="text" id="horaTolerancia" value="08:15">
+                </div>
+                <div style="display:flex;">
+                    <button onclick="cargarReporte()">Consultar</button>
+                    <button class="btn-excel" onclick="descargarExcel()">Descargar Excel</button>
+                </div>
+            </div>
+
+            <!-- Tabla de Registros -->
+            <table id="tablaReportes">
+                <thead>
+                    <tr>
+                        <th>Empleado</th>
+                        <th>Puesto</th>
+                        <th>Fecha</th>
+                        <th>Hora Entrada</th>
+                        <th>Hora Salida</th>
+                        <th>Estatus</th>
+                        <th>Evidencia Foto</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoTabla">
+                    <tr>
+                        <td colspan="7" style="text-align:center; color:#888;">Selecciona un rango de fechas y presiona "Consultar".</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- SECCIÓN B: ALTA, BAJA Y PINs DE EMPLEADOS -->
+        <div id="seccion-empleados" style="display:none;">
+            <p style="color:#666; font-size:14px; margin-top:10px;">Agrega trabajadores nuevos, asigna o cambia sus PINs de acceso y administra bajas.</p>
+
+            <!-- Formulario Alta de Empleado -->
+            <div class="form-alta-grid">
+                <div class="campo-filtro">
+                    <label for="nuevoNombre">Nombre Completo:</label>
+                    <input type="text" id="nuevoNombre" placeholder="Ej. Juan Pérez López">
+                </div>
+                <div class="campo-filtro">
+                    <label for="nuevoPuesto">Puesto:</label>
+                    <input type="text" id="nuevoPuesto" placeholder="Ej. Operador CNC">
+                </div>
+                <div class="campo-filtro">
+                    <label for="nuevoPin">PIN / Contraseña:</label>
+                    <input type="text" id="nuevoPin" placeholder="Ej. 4510">
+                </div>
+                <div>
+                    <button onclick="agregarEmpleado()" style="width:100%;">➕ Dar de Alta</button>
+                </div>
+            </div>
+
+            <div id="mensaje-empleados"></div>
+
+            <!-- Tabla de Empleados -->
+            <table id="tablaEmpleados">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Puesto</th>
+                        <th>PIN</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoEmpleados">
+                    <tr>
+                        <td colspan="5" style="text-align:center; color:#888;">Cargando empleados...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <script>
-        const CONTRASEÑA_ADMIN = "Centenario3312"; 
+        const CONTRASEÑA_ADMIN = "admin123";
         const SUPABASE_URL = 'https://xpzerhbgctrogsetyeni.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_c4sTrgw2_5xFB3La6AvPEg_E3orFjQu';
 
@@ -239,6 +352,148 @@
                 cargarReporte();
             } else {
                 document.getElementById('mensaje-login').innerText = "❌ Contraseña incorrecta";
+            }
+        }
+
+        function cambiarSeccion(seccion) {
+            const esReportes = seccion === 'reportes';
+            document.getElementById('seccion-reportes').style.display = esReportes ? 'block' : 'none';
+            document.getElementById('seccion-empleados').style.display = esReportes ? 'none' : 'block';
+
+            document.getElementById('tab-reportes').classList.toggle('activa', esReportes);
+            document.getElementById('tab-empleados').classList.toggle('activa', !esReportes);
+
+            if (!esReportes) {
+                cargarEmpleados();
+            }
+        }
+
+        async function cargarEmpleados() {
+            const cuerpoEmp = document.getElementById('cuerpoEmpleados');
+            cuerpoEmp.innerHTML = '<tr><td colspan="5" style="text-align:center;">Cargando lista de empleados...</td></tr>';
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('empleados')
+                    .select('id, nombre, puesto, pin')
+                    .order('id', { ascending: true });
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    cuerpoEmp.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">No hay empleados registrados.</td></tr>';
+                    return;
+                }
+
+                cuerpoEmp.innerHTML = '';
+                data.forEach(emp => {
+                    const tr = document.createElement('tr');
+                    const nombreEsc = (emp.nombre || '').replace(/"/g, '&quot;');
+                    const puestoEsc = (emp.puesto || '').replace(/"/g, '&quot;');
+                    const pinEsc = (emp.pin || '').replace(/"/g, '&quot;');
+
+                    tr.innerHTML = `
+                        <td>${emp.id}</td>
+                        <td><input type="text" id="emp-nombre-${emp.id}" value="${nombreEsc}" style="margin-top:0; padding:6px 10px; font-size:13px;"></td>
+                        <td><input type="text" id="emp-puesto-${emp.id}" value="${puestoEsc}" style="margin-top:0; padding:6px 10px; font-size:13px;"></td>
+                        <td><input type="text" id="emp-pin-${emp.id}" value="${pinEsc}" style="margin-top:0; padding:6px 10px; font-size:13px; max-width:110px;"></td>
+                        <td>
+                            <button class="btn-sm btn-editar" onclick="guardarEmpleado(${emp.id})">💾 Guardar</button>
+                            <button class="btn-sm btn-eliminar" onclick="eliminarEmpleado(${emp.id}, '${nombreEsc.replace(/'/g, "\\'")}')">🗑️ Baja</button>
+                        </td>
+                    `;
+                    cuerpoEmp.appendChild(tr);
+                });
+            } catch (err) {
+                console.error(err);
+                cuerpoEmp.innerHTML = '<tr><td colspan="5" style="text-align:center; color:red;">Error al cargar empleados de Supabase.</td></tr>';
+            }
+        }
+
+        async function agregarEmpleado() {
+            const nombre = document.getElementById('nuevoNombre').value.trim();
+            const puesto = document.getElementById('nuevoPuesto').value.trim() || 'General';
+            const pin = document.getElementById('nuevoPin').value.trim();
+            const msg = document.getElementById('mensaje-empleados');
+
+            if (!nombre || !pin) {
+                msg.style.color = '#dc3545';
+                msg.innerText = "⚠️ Completa al menos el Nombre y el PIN del empleado.";
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('empleados')
+                    .insert([{ nombre, puesto, pin }]);
+
+                if (error) throw error;
+
+                document.getElementById('nuevoNombre').value = '';
+                document.getElementById('nuevoPuesto').value = '';
+                document.getElementById('nuevoPin').value = '';
+
+                msg.style.color = '#155724';
+                msg.innerText = `✅ Empleado "${nombre}" dado de alta con éxito.`;
+                cargarEmpleados();
+            } catch (err) {
+                console.error(err);
+                msg.style.color = '#dc3545';
+                msg.innerText = "❌ No se pudo dar de alta al empleado.";
+            }
+        }
+
+        async function guardarEmpleado(id) {
+            const nombre = document.getElementById(`emp-nombre-${id}`).value.trim();
+            const puesto = document.getElementById(`emp-puesto-${id}`).value.trim() || 'General';
+            const pin = document.getElementById(`emp-pin-${id}`).value.trim();
+            const msg = document.getElementById('mensaje-empleados');
+
+            if (!nombre || !pin) {
+                msg.style.color = '#dc3545';
+                msg.innerText = "⚠️ El nombre y el PIN no pueden quedar vacíos.";
+                return;
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('empleados')
+                    .update({ nombre, puesto, pin })
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                msg.style.color = '#155724';
+                msg.innerText = `✅ Datos y PIN actualizados para "${nombre}".`;
+                cargarEmpleados();
+            } catch (err) {
+                console.error(err);
+                msg.style.color = '#dc3545';
+                msg.innerText = "❌ Error al guardar los cambios del empleado.";
+            }
+        }
+
+        async function eliminarEmpleado(id, nombre) {
+            const confirmar = confirm(`¿Seguro que deseas dar de baja y eliminar a "${nombre}"?\n\nYa no podrá checar con su PIN.`);
+            if (!confirmar) return;
+
+            const msg = document.getElementById('mensaje-empleados');
+
+            try {
+                const { error } = await supabaseClient
+                    .from('empleados')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) throw error;
+
+                msg.style.color = '#155724';
+                msg.innerText = `✅ Baja aplicada para "${nombre}".`;
+                cargarEmpleados();
+            } catch (err) {
+                console.error(err);
+                msg.style.color = '#dc3545';
+                msg.innerText = "❌ Error al dar de baja al empleado.";
             }
         }
 
@@ -274,7 +529,6 @@
                 const resumen = {};
 
                 checajes.forEach(reg => {
-                    // Extraer fecha y hora de forma limpia del texto YYYY-MM-DDTHH:mm:ss
                     const fechaHoraTexto = reg.fecha_hora.trim();
                     const partes = fechaHoraTexto.split('T');
                     const [anio, mes, dia] = partes[0].split('-');
